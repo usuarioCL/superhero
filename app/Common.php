@@ -13,3 +13,8 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+// Cargar el autoloader de Composer para librerías de terceros
+if (file_exists(ROOTPATH . 'vendor/autoload.php')) {
+    require_once ROOTPATH . 'vendor/autoload.php';
+}

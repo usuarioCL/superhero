@@ -280,5 +280,336 @@ class FiltrosController extends Controller
             ]);
         }
     }
+
+    public function reporteGender()
+    {
+        // Mostrar la vista del formulario de reporte por género
+        return view('reporteGender');
+    }
+
+    public function generarPDFGender()
+    {
+        try {
+            // Obtener datos del formulario
+            $generos = $this->request->getPost('generos');
+            $minimo = (int) $this->request->getPost('minimo');
+            $maximo = (int) $this->request->getPost('maximo');
+            
+            // Validaciones
+            if (empty($generos)) {
+                throw new \Exception('Debe seleccionar al menos un género');
+            }
+            
+            if ($minimo < 1 || $maximo < 1) {
+                throw new \Exception('Los límites deben ser mayor a 0');
+            }
+            
+            if ($minimo > $maximo) {
+                throw new \Exception('El límite mínimo no puede ser mayor al máximo');
+            }
+            
+            // Preparar la consulta SQL
+            $placeholders = str_repeat('?,', count($generos) - 1) . '?';
+            
+            $query = "
+                SELECT 
+                    SH.id,
+                    SH.superhero_name,
+                    SH.full_name,
+                    G.gender,
+                    PB.publisher_name,
+                    AL.alignment
+                FROM superhero SH
+                LEFT JOIN gender G ON SH.gender_id = G.id
+                LEFT JOIN publisher PB ON SH.publisher_id = PB.id
+                LEFT JOIN alignment AL ON SH.alignment_id = AL.id
+                WHERE G.gender IN ($placeholders)
+                ORDER BY G.gender ASC, SH.superhero_name ASC
+                LIMIT ?, ?";
+            
+            // Preparar parámetros (géneros + offset + limit)
+            $params = array_merge($generos, [$minimo - 1, $maximo - $minimo + 1]);
+            
+            $result = $this->db->query($query, $params);
+            $superheroes = $result->getResult();
+            
+            // Traducir nombres de géneros para mostrar
+            $generosTexto = array_map(function($genero) {
+                switch($genero) {
+                    case 'Male': return 'Masculino';
+                    case 'Female': return 'Femenino';
+                    case 'N/A':
+                    case '-': return 'No especificado';
+                    default: return $genero;
+                }
+            }, $generos);
+            
+            // Preparar datos para la vista
+            $data = [
+                'superheroes' => $superheroes,
+                'generos' => $generosTexto,
+                'minimo' => $minimo,
+                'maximo' => $maximo,
+                'estilos' => view('reportes/style'),
+            ];
+            
+            // Generar HTML usando la vista
+            $html = view('Reportes/reporteGender', $data);
+            
+            // Generar el PDF usando Html2Pdf
+            $html2pdf = new Html2Pdf('P', 'A4', 'es');
+            $html2pdf->writeHTML($html);
+            $this->response->setHeader('Content-Type', 'application/pdf');
+            
+            // Nombre del archivo
+            $generosFileName = str_replace(['Masculino', 'Femenino', 'No especificado'], ['M', 'F', 'N'], implode('_', $generosTexto));
+            $filename = 'superheroes_genero_' . $generosFileName . '_' . date('Y-m-d') . '.pdf';
+            
+            $html2pdf->output($filename);
+            
+        } catch (Html2PdfException $e) {
+            $formatter = new ExceptionFormatter($e);
+            echo $formatter->getHtmlMessage();
+        } catch (\Exception $e) {
+            echo '<div class="container mt-5">';
+            echo '<div class="alert alert-danger">';
+            echo '<h4>❌ Error al generar el reporte</h4>';
+            echo '<p><strong>Detalle:</strong> ' . $e->getMessage() . '</p>';
+            echo '<a href="/filtros/reporteGender" class="btn btn-primary">⬅️ Volver al formulario</a>';
+            echo '</div>';
+            echo '</div>';
+        }
+    }
+
+    public function reportePublisher()
+    {
+        // Mostrar la vista del formulario de reporte por publisher con gráfico
+        return view('reportePublisher');
+    }
+
+    public function getPublishersData()
+    {
+        try {
+            // Validar que sea una petición AJAX
+            if (!$this->request->isAJAX()) {
+                return $this->response->setJSON(['error' => 'Solo se permiten peticiones AJAX']);
+            }
+
+            // Consultar publishers con conteo de superhéroes
+            $query = "
+                SELECT 
+                    PB.publisher_name,
+                    COUNT(SH.id) as total_heroes
+                FROM publisher PB
+                LEFT JOIN superhero SH ON PB.id = SH.publisher_id
+                GROUP BY PB.id, PB.publisher_name
+                HAVING COUNT(SH.id) > 0
+                ORDER BY total_heroes DESC, PB.publisher_name ASC";
+            
+            $result = $this->db->query($query);
+            $publishers = $result->getResult();
+            
+            return $this->response->setJSON([
+                'success' => true,
+                'publishers' => $publishers
+            ]);
+
+        } catch (\Exception $e) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Error al obtener datos: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function generarPDFPublisher()
+    {
+        try {
+            // Obtener datos del formulario
+            $publishers = $this->request->getPost('publishers');
+            
+            // Validaciones
+            if (empty($publishers)) {
+                throw new \Exception('Debe seleccionar al menos una editorial');
+            }
+            
+            // Preparar la consulta SQL
+            $placeholders = str_repeat('?,', count($publishers) - 1) . '?';
+            
+            $query = "
+                SELECT 
+                    SH.id,
+                    SH.superhero_name,
+                    SH.full_name,
+                    G.gender,
+                    PB.publisher_name,
+                    AL.alignment
+                FROM superhero SH
+                LEFT JOIN gender G ON SH.gender_id = G.id
+                LEFT JOIN publisher PB ON SH.publisher_id = PB.id
+                LEFT JOIN alignment AL ON SH.alignment_id = AL.id
+                WHERE PB.publisher_name IN ($placeholders)
+                ORDER BY PB.publisher_name ASC, SH.superhero_name ASC";
+            
+            $result = $this->db->query($query, $publishers);
+            $superheroes = $result->getResult();
+            
+            // Preparar datos para la vista
+            $data = [
+                'superheroes' => $superheroes,
+                'publishers' => $publishers,
+                'estilos' => view('reportes/style'),
+            ];
+            
+            // Generar HTML usando la vista
+            $html = view('Reportes/reporteMultiPublisher', $data);
+            
+            // Generar el PDF usando Html2Pdf
+            $html2pdf = new Html2Pdf('P', 'A4', 'es');
+            $html2pdf->writeHTML($html);
+            $this->response->setHeader('Content-Type', 'application/pdf');
+            
+            // Nombre del archivo
+            $publishersFileName = str_replace(' ', '_', implode('_', array_slice($publishers, 0, 3)));
+            if (count($publishers) > 3) {
+                $publishersFileName .= '_y_mas';
+            }
+            $filename = 'superheroes_publishers_' . $publishersFileName . '_' . date('Y-m-d') . '.pdf';
+            
+            $html2pdf->output($filename);
+            
+        } catch (Html2PdfException $e) {
+            $formatter = new ExceptionFormatter($e);
+            echo $formatter->getHtmlMessage();
+        } catch (\Exception $e) {
+            echo '<div class="container mt-5">';
+            echo '<div class="alert alert-danger">';
+            echo '<h4>Error al generar el reporte</h4>';
+            echo '<p><strong>Detalle:</strong> ' . $e->getMessage() . '</p>';
+            echo '<a href="/filtros/reportePublisher" class="btn btn-primary">Volver al formulario</a>';
+            echo '</div>';
+            echo '</div>';
+        }
+    }
+
+    public function reporteWeight()
+    {
+        // Mostrar la vista del análisis de peso por editorial
+        return view('reporteWeight');
+    }
+
+    public function getWeightData()
+    {
+        try {
+            // Validar que sea una petición AJAX
+            if (!$this->request->isAJAX()) {
+                return $this->response->setJSON(['error' => 'Solo se permiten peticiones AJAX']);
+            }
+
+            // Consultar peso promedio por editorial con filtros estrictos
+            $query = "
+                SELECT 
+                    p.publisher_name,
+                    COUNT(s.id) as total_heroes,
+                    AVG(s.weight_kg) as peso_promedio,
+                    MIN(s.weight_kg) as peso_min,
+                    MAX(s.weight_kg) as peso_max
+                FROM publisher p
+                INNER JOIN superhero s ON p.id = s.publisher_id
+                WHERE s.weight_kg IS NOT NULL 
+                    AND s.weight_kg BETWEEN 10 AND 500
+                    AND p.publisher_name IS NOT NULL 
+                    AND p.publisher_name != ''
+                    AND TRIM(p.publisher_name) != ''
+                GROUP BY p.id, p.publisher_name
+                HAVING COUNT(s.id) >= 2
+                ORDER BY peso_promedio DESC";
+            
+            $result = $this->db->query($query);
+            $publishers = $result->getResult();
+            
+            return $this->response->setJSON([
+                'success' => true,
+                'publishers' => $publishers
+            ]);
+
+        } catch (\Exception $e) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Error al obtener datos de peso: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function generarPDFWeight()
+    {
+        try {
+            // Consultar datos de peso promedio por editorial con filtros estrictos
+            $query = "
+                SELECT 
+                    p.publisher_name,
+                    COUNT(s.id) as total_heroes,
+                    AVG(s.weight_kg) as peso_promedio,
+                    MIN(s.weight_kg) as peso_min,
+                    MAX(s.weight_kg) as peso_max
+                FROM publisher p
+                INNER JOIN superhero s ON p.id = s.publisher_id
+                WHERE s.weight_kg IS NOT NULL 
+                    AND s.weight_kg BETWEEN 10 AND 500
+                    AND p.publisher_name IS NOT NULL 
+                    AND p.publisher_name != ''
+                    AND TRIM(p.publisher_name) != ''
+                GROUP BY p.id, p.publisher_name
+                HAVING COUNT(s.id) >= 2
+                ORDER BY peso_promedio DESC";
+            
+            $result = $this->db->query($query);
+            $publishers = $result->getResult();
+            
+            // Calcular estadísticas generales
+            $totalHeroes = 0;
+            $sumaPesosTotal = 0;
+            
+            foreach ($publishers as $pub) {
+                $totalHeroes += $pub->total_heroes;
+                $sumaPesosTotal += ($pub->peso_promedio * $pub->total_heroes);
+            }
+            
+            $pesoPromedioGeneral = $totalHeroes > 0 ? round($sumaPesosTotal / $totalHeroes, 1) : 0;
+            
+            // Preparar datos para la vista
+            $data = [
+                'publishers' => $publishers,
+                'totalHeroes' => $totalHeroes,
+                'pesoPromedioGeneral' => $pesoPromedioGeneral,
+                'estilos' => view('reportes/style'),
+            ];
+            
+            // Generar HTML usando la vista
+            $html = view('Reportes/reporteWeight', $data);
+            
+            // Generar el PDF usando Html2Pdf
+            $html2pdf = new Html2Pdf('P', 'A4', 'es');
+            $html2pdf->writeHTML($html);
+            $this->response->setHeader('Content-Type', 'application/pdf');
+            
+            // Nombre del archivo
+            $filename = 'analisis_peso_editoriales_' . date('Y-m-d') . '.pdf';
+            
+            $html2pdf->output($filename);
+            
+        } catch (Html2PdfException $e) {
+            $formatter = new ExceptionFormatter($e);
+            echo $formatter->getHtmlMessage();
+        } catch (\Exception $e) {
+            echo '<div class="container mt-5">';
+            echo '<div class="alert alert-danger">';
+            echo '<h4>Error al generar el reporte de peso</h4>';
+            echo '<p><strong>Detalle:</strong> ' . $e->getMessage() . '</p>';
+            echo '<a href="/filtros/reporteWeight" class="btn btn-primary">Volver al análisis</a>';
+            echo '</div>';
+            echo '</div>';
+        }
+    }
     
 }

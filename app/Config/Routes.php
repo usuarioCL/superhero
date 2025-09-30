@@ -20,3 +20,17 @@ $routes->get('/filtros/generarPDFIndividual/(:num)', 'FiltrosController::generar
 
 $routes->post('/filtros/ajax', 'FiltrosController::buscarAjax');
 $routes->post('/filtros/autocompletado', 'FiltrosController::autocompletado');
+
+// Rutas para reporte por género
+$routes->get('/filtros/reporteGender', 'FiltrosController::reporteGender');
+$routes->post('/filtros/generarPDFGender', 'FiltrosController::generarPDFGender');
+
+// Rutas para reporte por publisher
+$routes->get('/filtros/reportePublisher', 'FiltrosController::reportePublisher');
+$routes->get('/filtros/getPublishersData', 'FiltrosController::getPublishersData');
+$routes->post('/filtros/generarPDFPublisher', 'FiltrosController::generarPDFPublisher');
+
+// Rutas para análisis de peso
+$routes->get('/filtros/reporteWeight', 'FiltrosController::reporteWeight');
+$routes->get('/filtros/getWeightData', 'FiltrosController::getWeightData');
+$routes->get('/filtros/generarPDFWeight', 'FiltrosController::generarPDFWeight');

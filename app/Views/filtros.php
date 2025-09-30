@@ -2,102 +2,102 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>filtros</title>
+  <title>Filtros</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <style>
-    .autocomplete-container {
-      position: relative;
-    }
-    
-    .autocomplete-dropdown {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      background: white;
-      border: 1px solid #dee2e6;
-      border-top: none;
-      border-radius: 0 0 0.375rem 0.375rem;
-      box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-      max-height: 300px;
-      overflow-y: auto;
-      z-index: 1000;
-      display: none;
-    }
-    
-    .autocomplete-item {
-      padding: 0.75rem 1rem;
-      cursor: pointer;
-      border-bottom: 1px solid #f8f9fa;
-      transition: background-color 0.15s ease-in-out;
-    }
-    
-    .autocomplete-item:hover,
-    .autocomplete-item.highlighted {
-      background-color: #e9ecef;
-    }
-    
-    .autocomplete-item:last-child {
-      border-bottom: none;
-    }
-    
-    .autocomplete-no-results {
-      padding: 0.75rem 1rem;
-      color: #6c757d;
-      font-style: italic;
-    }
-  </style>
 </head>
-<body>
+<body class="bg-light">
 
-  <div class="container mt-5">
-    <h1 class="mb-4">Filtros</h1>
-    <form method="post" action="/filtros/generarPDF">
-      <div class="mb-3">
-        <label for="publisher" class="form-label">Publisher</label>
-        <select class="form-select" id="publisher" name="publisher" required>
-            <option value="">Seleccione un publisher</option>
-            <?php foreach ($publishers as $publisher): ?>
-            <option value="<?= esc($publisher->publisher_name) ?>"><?= esc($publisher->publisher_name) ?></option>
-            <?php endforeach; ?>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Generar PDF</button>
-    </form>
-  </div>
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        
+        <!-- Header -->
+        <div class="text-center mb-5">
+          <h1 class="display-6 fw-light text-dark">Filtros</h1>
+          <p class="text-muted">Genera reportes y busca superhéroes</p>
+        </div>
 
-  <div class="container mt-5">
-    <h2 class="mb-4">Buscador de Superheroes</h2>
-    <form id="searchForm">
-      <div class="row mb-3">
-        <div class="col-10">
-          <div class="autocomplete-container">
-            <input type="text" class="form-control" id="superhero" name="superhero" 
-                   placeholder="Escribe el nombre de un superhéroe..." autocomplete="off">
-            <div id="autocompleteDropdown" class="autocomplete-dropdown"></div>
+        <!-- PDF Generator Form -->
+        <div class="card shadow-sm border-0 mb-5">
+          <div class="card-body p-4">
+            <h5 class="card-title mb-3">Generar PDF por Publisher</h5>
+            <form method="post" action="/filtros/generarPDF">
+              <div class="mb-3">
+                <label for="publisher" class="form-label text-muted">Publisher</label>
+                <select class="form-select border-0 bg-light" id="publisher" name="publisher" required>
+                    <option value="">Seleccione un publisher</option>
+                    <?php foreach ($publishers as $publisher): ?>
+                    <option value="<?= esc($publisher->publisher_name) ?>"><?= esc($publisher->publisher_name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-dark btn-sm px-4">Generar PDF</button>
+            </form>
           </div>
         </div>
-        <div class="col-2">
-          <button type="submit" class="btn btn-primary" id="searchBtn">
-            <span id="searchText">Buscar</span>
-            <span id="loadingSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
-          </button>
+        
+        <!-- Advanced Reports -->
+        <div class="card shadow-sm border-0 mb-5">
+          <div class="card-body p-4">
+            <h5 class="card-title mb-2">Reportes Avanzados</h5>
+            <p class="text-muted mb-4">Genera reportes personalizados con análisis gráficos</p>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <a href="/filtros/reporteGender" class="btn btn-outline-dark btn-sm w-100">
+                  <i class="fas fa-venus-mars me-2"></i>Por Género
+                </a>
+              </div>
+              <div class="col-md-4">
+                <a href="/filtros/reportePublisher" class="btn btn-outline-dark btn-sm w-100">
+                  <i class="fas fa-building me-2"></i>Por Publisher
+                </a>
+              </div>
+              <div class="col-md-4">
+                <a href="/filtros/reporteWeight" class="btn btn-outline-dark btn-sm w-100">
+                  <i class="fas fa-weight me-2"></i>Por Peso
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    </form>
-  </div>
 
-  <div class="container mt-3">
-    <h2>Resultados de la Búsqueda</h2>
-    <div id="searchResults">
-      <?php if (isset($superheroes)): ?>
-        <?= view('partials/tabla_superheroes', ['superheroes' => $superheroes, 'searchTerm' => $searchTerm ?? '']) ?>
-      <?php else: ?>
-        <!-- Los resultados se cargarán aquí dinámicamente -->
-        <p class="text-muted">Ingrese un término de búsqueda para ver los resultados.</p>
-      <?php endif; ?>
+        <!-- Superhero Search -->
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-body p-4">
+            <h5 class="card-title mb-3">Buscar Superhéroes</h5>
+            <form id="searchForm">
+              <div class="input-group">
+                <div class="position-relative flex-grow-1">
+                  <input type="text" class="form-control border-0 bg-light" id="superhero" name="superhero" 
+                         placeholder="Nombre del superhéroe..." autocomplete="off">
+                  <div id="autocompleteDropdown" class="position-absolute w-100 bg-white shadow-sm border rounded-bottom" 
+                       style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;"></div>
+                </div>
+                <button type="submit" class="btn btn-dark" id="searchBtn">
+                  <span id="searchText">Buscar</span>
+                  <span id="loadingSpinner" class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Search Results -->
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-4">
+            <h5 class="card-title mb-3">Resultados</h5>
+            <div id="searchResults">
+              <?php if (isset($superheroes)): ?>
+                <?= view('partials/tabla_superheroes', ['superheroes' => $superheroes, 'searchTerm' => $searchTerm ?? '']) ?>
+              <?php else: ?>
+                <p class="text-muted text-center py-4">Ingrese un término de búsqueda para ver los resultados</p>
+              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </div>
   </div>
 
@@ -122,24 +122,20 @@
       superheroInput.addEventListener('input', function() {
         const searchTerm = this.value.trim();
         
-        // Limpiar timeout anterior
         clearTimeout(autocompleteTimeout);
         
-        // Si hay menos de 2 caracteres, ocultar dropdown
         if (searchTerm.length < 2) {
           hideAutocomplete();
           return;
         }
         
-        // Debounce: esperar 300ms antes de hacer la petición
         autocompleteTimeout = setTimeout(() => {
           fetchSuggestions(searchTerm);
         }, 300);
       });
 
-      // Event listener para navegación con teclado
       superheroInput.addEventListener('keydown', function(e) {
-        const items = autocompleteDropdown.querySelectorAll('.autocomplete-item');
+        const items = autocompleteDropdown.querySelectorAll('.list-group-item');
         
         if (e.key === 'ArrowDown') {
           e.preventDefault();
@@ -156,7 +152,6 @@
           if (currentFocus >= 0 && items[currentFocus]) {
             selectSuggestion(items[currentFocus]);
           } else {
-            // Si no hay sugerencia seleccionada, hacer búsqueda normal
             performSearch();
           }
         } else if (e.key === 'Escape') {
@@ -164,14 +159,12 @@
         }
       });
 
-      // Ocultar dropdown al hacer clic fuera
       document.addEventListener('click', function(e) {
-        if (!e.target.closest('.autocomplete-container')) {
+        if (!e.target.closest('.position-relative')) {
           hideAutocomplete();
         }
       });
 
-      // Función para obtener sugerencias
       function fetchSuggestions(searchTerm) {
         const formData = new FormData();
         formData.append('term', searchTerm);
@@ -195,40 +188,47 @@
         });
       }
 
-      // Función para mostrar sugerencias
       function showSuggestions(suggestions) {
         autocompleteDropdown.innerHTML = '';
         currentFocus = -1;
 
         if (suggestions.length === 0) {
-          autocompleteDropdown.innerHTML = '<div class="autocomplete-no-results">No se encontraron coincidencias</div>';
+          autocompleteDropdown.innerHTML = '<div class="p-3 text-muted fst-italic">No se encontraron coincidencias</div>';
         } else {
+          const listGroup = document.createElement('div');
+          listGroup.className = 'list-group list-group-flush';
+          
           suggestions.forEach((suggestion, index) => {
-            const item = document.createElement('div');
-            item.className = 'autocomplete-item';
+            const item = document.createElement('button');
+            item.className = 'list-group-item list-group-item-action border-0';
             item.textContent = suggestion.name;
             item.setAttribute('data-id', suggestion.id);
             item.setAttribute('data-name', suggestion.name);
+            item.type = 'button';
             
             item.addEventListener('click', function() {
               selectSuggestion(this);
             });
             
-            autocompleteDropdown.appendChild(item);
+            listGroup.appendChild(item);
           });
+          
+          autocompleteDropdown.appendChild(listGroup);
         }
 
         autocompleteDropdown.style.display = 'block';
       }
 
-      // Función para resaltar item
       function highlightItem(items) {
         items.forEach((item, index) => {
-          item.classList.toggle('highlighted', index === currentFocus);
+          if (index === currentFocus) {
+            item.classList.add('active');
+          } else {
+            item.classList.remove('active');
+          }
         });
       }
 
-      // Función para seleccionar sugerencia
       function selectSuggestion(item) {
         const heroName = item.getAttribute('data-name');
         superheroInput.value = heroName;
@@ -236,13 +236,11 @@
         performSearch();
       }
 
-      // Función para ocultar autocompletado
       function hideAutocomplete() {
         autocompleteDropdown.style.display = 'none';
         currentFocus = -1;
       }
 
-      // Función para realizar búsqueda
       function performSearch() {
         const superheroName = superheroInput.value.trim();
         
@@ -251,17 +249,12 @@
           return;
         }
 
-        // Ocultar autocompletado
         hideAutocomplete();
-
-        // Mostrar indicador de carga
         showLoading(true);
 
-        // Preparar datos para enviar
         const formData = new FormData();
         formData.append('superhero', superheroName);
 
-        // Realizar petición AJAX
         fetch('/filtros/ajax', {
           method: 'POST',
           body: formData,
@@ -275,7 +268,6 @@
           
           if (data.success) {
             displayResults(data.html);
-            // Agregar event listeners a los botones de PDF después de cargar los resultados
             addPdfButtonListeners();
           } else {
             showError(data.message);
@@ -288,7 +280,6 @@
         });
       }
 
-      // Event listener para el formulario
       searchForm.addEventListener('submit', function(e) {
         e.preventDefault();
         performSearch();
@@ -312,13 +303,12 @@
 
       function showError(message) {
         searchResults.innerHTML = `
-          <div class="alert alert-danger">
+          <div class="alert alert-danger border-0">
             <strong>Error:</strong> ${message}
           </div>
         `;
       }
 
-      // Función para agregar event listeners a los botones de PDF
       function addPdfButtonListeners() {
         const pdfButtons = document.querySelectorAll('.btn-generar-pdf');
         
@@ -332,12 +322,10 @@
               return;
             }
             
-            // Cambiar el texto del botón para mostrar que se está procesando
             const originalContent = this.innerHTML;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando PDF...';
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
             this.disabled = true;
             
-            // Crear un enlace temporal para descargar el PDF
             const downloadLink = document.createElement('a');
             downloadLink.href = `/filtros/generarPDFIndividual/${heroId}`;
             downloadLink.target = '_blank';
@@ -346,7 +334,6 @@
             downloadLink.click();
             document.body.removeChild(downloadLink);
             
-            // Restaurar el botón después de un breve retraso
             setTimeout(() => {
               this.innerHTML = originalContent;
               this.disabled = false;
@@ -355,7 +342,6 @@
         });
       }
 
-      // Agregar event listeners iniciales si ya hay resultados en la página
       addPdfButtonListeners();
     });
   </script>
